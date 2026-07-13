@@ -100,6 +100,16 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+if(typeof THREE === 'undefined'){
+  document.getElementById('startScreen').innerHTML =
+    '<h1 style="color:#ff6b6b;">⚠ Erro ao carregar</h1>' +
+    '<p style="max-width:340px;">Não foi possível carregar a biblioteca gráfica (Three.js) via CDN. ' +
+    'Verifique sua conexão com a internet, desative bloqueadores de anúncio/script para este site, ' +
+    'e recarregue a página (F5).</p>';
+}
+</script>
+<script>
+if(typeof THREE !== 'undefined'){
 (function(){
   function isTouchDevice(){ return 'ontouchstart' in window; }
 
@@ -384,24 +394,35 @@
   let connected = false;
   const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
   function connect(){
-    ws = new WebSocket(protocol + '://' + location.host);
-    ws.onopen = ()=>{
-      connected = true;
-      document.getElementById('connStatus').textContent = 'Conectado';
-      document.getElementById('playerCount').textContent = 'Conectado ao servidor!';
-    };
-    ws.onclose = ()=>{
-      connected = false;
-      document.getElementById('connStatus').textContent = 'Desconectado';
-    };
-    ws.onerror = ()=>{
-      document.getElementById('playerCount').textContent = 'Erro ao conectar. Verifique se o servidor está rodando.';
-    };
-    ws.onmessage = (ev)=>{
-      let msg;
-      try { msg = JSON.parse(ev.data); } catch(e){ return; }
-      handleServerMessage(msg);
-    };
+    try {
+      if(location.protocol === 'file:' || !location.host){
+        document.getElementById('connStatus').textContent = 'Servidor não rodando';
+        document.getElementById('playerCount').textContent = 'Este arquivo precisa ser aberto através do servidor Node (npm start) e acessado por http://localhost:3000 — ou pela URL publicada no Render. Abrir o arquivo direto (duplo clique) não funciona.';
+        return;
+      }
+      ws = new WebSocket(protocol + '://' + location.host);
+      ws.onopen = ()=>{
+        connected = true;
+        document.getElementById('connStatus').textContent = 'Conectado';
+        document.getElementById('playerCount').textContent = 'Conectado ao servidor!';
+      };
+      ws.onclose = ()=>{
+        connected = false;
+        document.getElementById('connStatus').textContent = 'Desconectado';
+      };
+      ws.onerror = ()=>{
+        document.getElementById('connStatus').textContent = 'Erro de conexão';
+        document.getElementById('playerCount').textContent = 'Erro ao conectar. Verifique se o servidor está rodando (npm start) ou se o deploy no Render terminou.';
+      };
+      ws.onmessage = (ev)=>{
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch(e){ return; }
+        handleServerMessage(msg);
+      };
+    } catch(err){
+      document.getElementById('connStatus').textContent = 'Erro';
+      document.getElementById('playerCount').textContent = 'Falha ao iniciar conexão: ' + err.message;
+    }
   }
 
   function handleServerMessage(msg){
@@ -667,6 +688,7 @@
 
   updateHealthUI(); updateAmmoUI(); updateDayNight();
 })();
+}
 </script>
 </body>
 </html>
